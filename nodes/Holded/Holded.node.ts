@@ -15,6 +15,21 @@ import {
 	timeTrackingFields,
 	executeTimeTrackingOperation,
 } from './resources/team/timeTracking';
+import {
+	projectOperations,
+	projectFields,
+	executeProjectOperation,
+} from './resources/projects/project';
+import {
+	taskOperations,
+	taskFields,
+	executeTaskOperation,
+} from './resources/projects/task';
+import {
+	projectTimeTrackingOperations,
+	projectTimeTrackingFields,
+	executeProjectTimeTrackingOperation,
+} from './resources/projects/projectTimeTracking';
 
 export class Holded implements INodeType {
 	description: INodeTypeDescription = {
@@ -52,6 +67,11 @@ export class Holded implements INodeType {
 				noDataExpression: true,
 				options: [
 					{
+						name: 'Projects',
+						value: 'projects',
+						description: 'Manage projects, tasks, and time tracking',
+					},
+					{
 						name: 'Team',
 						value: 'team',
 						description: 'Manage employees and time tracking',
@@ -83,10 +103,43 @@ export class Holded implements INodeType {
 				],
 				default: 'employee',
 			},
+			// Projects API Resources
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						api: ['projects'],
+					},
+				},
+				options: [
+					{
+						name: 'Project',
+						value: 'project',
+					},
+					{
+						name: 'Project Time Tracking',
+						value: 'projectTimeTracking',
+					},
+					{
+						name: 'Task',
+						value: 'task',
+					},
+				],
+				default: 'project',
+			},
 			...employeeOperations,
 			...employeeFields,
 			...timeTrackingOperations,
 			...timeTrackingFields,
+			...projectOperations,
+			...projectFields,
+			...taskOperations,
+			...taskFields,
+			...projectTimeTrackingOperations,
+			...projectTimeTrackingFields,
 		],
 	};
 
@@ -99,10 +152,19 @@ export class Holded implements INodeType {
 			try {
 				let responseData;
 
+				// Team API resources
 				if (resource === 'employee') {
 					responseData = await executeEmployeeOperation.call(this, i);
 				} else if (resource === 'timeTracking') {
 					responseData = await executeTimeTrackingOperation.call(this, i);
+				}
+				// Projects API resources
+				else if (resource === 'project') {
+					responseData = await executeProjectOperation.call(this, i);
+				} else if (resource === 'task') {
+					responseData = await executeTaskOperation.call(this, i);
+				} else if (resource === 'projectTimeTracking') {
+					responseData = await executeProjectTimeTrackingOperation.call(this, i);
 				}
 
 				if (Array.isArray(responseData)) {
