@@ -26,6 +26,22 @@ export async function holdedApiRequest(
 	return this.helpers.httpRequestWithAuthentication.call(this, 'holdedApi', options);
 }
 
+export function extractArrayFromResponse(response: IDataObject | IDataObject[]): IDataObject[] {
+	// If response is already an array, return it
+	if (Array.isArray(response)) {
+		return response;
+	}
+
+	// Find the first property that is an array (e.g., employees, employeesTimeTracking, etc.)
+	for (const key of Object.keys(response)) {
+		if (Array.isArray(response[key])) {
+			return response[key] as IDataObject[];
+		}
+	}
+
+	return [];
+}
+
 export async function holdedApiRequestAllItems(
 	this: IExecuteFunctions,
 	method: IHttpRequestMethods,
@@ -41,14 +57,16 @@ export async function holdedApiRequestAllItems(
 	do {
 		qs.page = page;
 		qs.limit = limit;
-		responseData = (await holdedApiRequest.call(this, method, endpoint, body, qs)) as IDataObject[];
+		const response = (await holdedApiRequest.call(this, method, endpoint, body, qs)) as IDataObject;
 
-		if (Array.isArray(responseData)) {
+		responseData = extractArrayFromResponse(response);
+
+		if (responseData.length > 0) {
 			returnData.push(...responseData);
 		}
 
 		page++;
-	} while (Array.isArray(responseData) && responseData.length === limit);
+	} while (responseData.length === limit);
 
 	return returnData;
 }

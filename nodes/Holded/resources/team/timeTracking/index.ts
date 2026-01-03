@@ -1,5 +1,9 @@
 import type { INodeProperties, IExecuteFunctions, IDataObject } from 'n8n-workflow';
-import { holdedApiRequest, holdedApiRequestAllItems } from '../../../shared/transport';
+import {
+	holdedApiRequest,
+	holdedApiRequestAllItems,
+	extractArrayFromResponse,
+} from '../../../shared/transport';
 
 export const timeTrackingOperations: INodeProperties[] = [
 	{
@@ -322,14 +326,15 @@ export async function executeTimeTrackingOperation(
 		}
 
 		const limit = this.getNodeParameter('limit', index) as number;
-		const response = (await holdedApiRequest.call(
+		const response = await holdedApiRequest.call(
 			this,
 			'GET',
 			'/api/team/v1/employees/times',
 			{},
 			{ limit },
-		)) as IDataObject[];
-		return response.slice(0, limit);
+		);
+		const items = extractArrayFromResponse(response as IDataObject);
+		return items.slice(0, limit);
 	}
 
 	if (operation === 'getAllForEmployee') {

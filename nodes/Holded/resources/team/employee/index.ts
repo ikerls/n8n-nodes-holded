@@ -1,5 +1,9 @@
 import type { INodeProperties, IExecuteFunctions, IDataObject } from 'n8n-workflow';
-import { holdedApiRequest, holdedApiRequestAllItems } from '../../../shared/transport';
+import {
+	holdedApiRequest,
+	holdedApiRequestAllItems,
+	extractArrayFromResponse,
+} from '../../../shared/transport';
 
 export const employeeOperations: INodeProperties[] = [
 	{
@@ -197,6 +201,52 @@ export const employeeFields: INodeProperties[] = [
 		},
 		options: [
 			{
+				displayName: 'Address',
+				name: 'address',
+				type: 'fixedCollection',
+				default: {},
+				description: 'Employee address',
+				options: [
+					{
+						displayName: 'Address Fields',
+						name: 'addressFields',
+						values: [
+							{
+								displayName: 'Address',
+								name: 'address',
+								type: 'string',
+								default: '',
+								description: 'Street address',
+							},
+							{
+								displayName: 'City',
+								name: 'city',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Postal Code',
+								name: 'postalCode',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Province',
+								name: 'province',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Country',
+								name: 'country',
+								type: 'string',
+								default: '',
+							},
+						],
+					},
+				],
+			},
+			{
 				displayName: 'Code (NIF)',
 				name: 'code',
 				type: 'string',
@@ -217,6 +267,82 @@ export const employeeFields: INodeProperties[] = [
 				placeholder: 'name@email.com',
 				default: '',
 				description: 'Email address of the employee',
+			},
+			{
+				displayName: 'Fiscal Address',
+				name: 'fiscalAddress',
+				type: 'fixedCollection',
+				default: {},
+				description: 'Fiscal address (requires fiscalResidence to be false)',
+				options: [
+					{
+						displayName: 'Fiscal Address Fields',
+						name: 'fiscalAddressFields',
+						values: [
+							{
+								displayName: 'ID Number',
+								name: 'idNum',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Address',
+								name: 'address',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'City',
+								name: 'city',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'City of Birth',
+								name: 'cityOfBirth',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Postal Code',
+								name: 'postalCode',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Province',
+								name: 'province',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Country',
+								name: 'country',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'Country of Birth',
+								name: 'countryOfBirth',
+								type: 'string',
+								default: '',
+							},
+							{
+								displayName: 'End Situation Date',
+								name: 'endSituationDate',
+								type: 'string',
+								default: '',
+							},
+						],
+					},
+				],
+			},
+			{
+				displayName: 'Fiscal Residence',
+				name: 'fiscalResidence',
+				type: 'boolean',
+				default: true,
+				description: 'Whether the employee has fiscal residence (set to false to use fiscal address)',
 			},
 			{
 				displayName: 'Gender',
@@ -338,10 +464,24 @@ export const employeeFields: INodeProperties[] = [
 				default: '',
 			},
 			{
+				displayName: 'Teams',
+				name: 'teams',
+				type: 'json',
+				default: '[]',
+				description: 'Array of team IDs. Example: ["teamId1", "teamId2"].',
+			},
+			{
 				displayName: 'Time Off Policy ID',
 				name: 'timeOffPolicyId',
 				type: 'string',
 				default: '',
+			},
+			{
+				displayName: 'Time Off Supervisors',
+				name: 'timeOffSupervisors',
+				type: 'json',
+				default: '[]',
+				description: 'Array of employee IDs. Example: ["employeeId1", "employeeId2"].',
 			},
 			{
 				displayName: 'Workplace ID',
@@ -388,21 +528,98 @@ export async function executeEmployeeOperation(
 		}
 
 		const limit = this.getNodeParameter('limit', index) as number;
-		const response = (await holdedApiRequest.call(
+		const response = await holdedApiRequest.call(
 			this,
 			'GET',
 			'/api/team/v1/employees',
 			{},
 			{ limit },
-		)) as IDataObject[];
-		return response.slice(0, limit);
+		);
+		const items = extractArrayFromResponse(response as IDataObject);
+		return items.slice(0, limit);
 	}
 
 	if (operation === 'update') {
 		const employeeId = this.getNodeParameter('employeeId', index) as string;
 		const updateFields = this.getNodeParameter('updateFields', index) as IDataObject;
 
-		return holdedApiRequest.call(this, 'PUT', `/api/team/v1/employees/${employeeId}`, updateFields);
+		const body: IDataObject = {};
+
+		// Process simple fields
+		const simpleFields = [
+			'code',
+			'dateOfBirth',
+			'email',
+			'fiscalResidence',
+			'gender',
+			'holdedUserId',
+			'iban',
+			'lastName',
+			'mainEmail',
+			'mainLanguage',
+			'mobile',
+			'name',
+			'nationality',
+			'phone',
+			'reportingTo',
+			'socialSecurityNum',
+			'timeOffPolicyId',
+			'workplace',
+		];
+
+		for (const field of simpleFields) {
+			if (updateFields[field] !== undefined && updateFields[field] !== '') {
+				body[field] = updateFields[field];
+			}
+		}
+
+		// Process address (nested object)
+		if (updateFields.address) {
+			const addressData = updateFields.address as IDataObject;
+			if (addressData.addressFields) {
+				body.address = addressData.addressFields;
+			}
+		}
+
+		// Process fiscalAddress (nested object)
+		if (updateFields.fiscalAddress) {
+			const fiscalAddressData = updateFields.fiscalAddress as IDataObject;
+			if (fiscalAddressData.fiscalAddressFields) {
+				body.fiscalAddress = fiscalAddressData.fiscalAddressFields;
+			}
+		}
+
+		// Process teams (json array)
+		if (updateFields.teams !== undefined && updateFields.teams !== '[]') {
+			let teams = updateFields.teams;
+			if (typeof teams === 'string') {
+				try {
+					teams = JSON.parse(teams);
+				} catch (e) {
+					// If parsing fails, ignore
+				}
+			}
+			if (Array.isArray(teams) && teams.length > 0) {
+				body.teams = teams;
+			}
+		}
+
+		// Process timeOffSupervisors (json array)
+		if (updateFields.timeOffSupervisors !== undefined && updateFields.timeOffSupervisors !== '[]') {
+			let supervisors = updateFields.timeOffSupervisors;
+			if (typeof supervisors === 'string') {
+				try {
+					supervisors = JSON.parse(supervisors);
+				} catch (e) {
+					// If parsing fails, ignore
+				}
+			}
+			if (Array.isArray(supervisors) && supervisors.length > 0) {
+				body.timeOffSupervisors = supervisors;
+			}
+		}
+
+		return holdedApiRequest.call(this, 'PUT', `/api/team/v1/employees/${employeeId}`, body);
 	}
 
 	if (operation === 'delete') {
