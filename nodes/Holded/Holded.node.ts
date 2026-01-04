@@ -30,6 +30,16 @@ import {
 	projectTimeTrackingFields,
 	executeProjectTimeTrackingOperation,
 } from './resources/projects/projectTimeTracking';
+import {
+	dailyLedgerOperations,
+	dailyLedgerFields,
+	executeDailyLedgerOperation,
+} from './resources/accounting/dailyLedger';
+import {
+	chartOfAccountsOperations,
+	chartOfAccountsFields,
+	executeChartOfAccountsOperation,
+} from './resources/accounting/chartOfAccounts';
 
 export class Holded implements INodeType {
 	description: INodeTypeDescription = {
@@ -66,6 +76,11 @@ export class Holded implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{
+						name: 'Accounting',
+						value: 'accounting',
+						description: 'Manage daily ledger and chart of accounts',
+					},
 					{
 						name: 'Projects',
 						value: 'projects',
@@ -130,6 +145,29 @@ export class Holded implements INodeType {
 				],
 				default: 'project',
 			},
+			// Accounting API Resources
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						api: ['accounting'],
+					},
+				},
+				options: [
+					{
+						name: 'Chart of Account',
+						value: 'chartOfAccounts',
+					},
+					{
+						name: 'Daily Ledger',
+						value: 'dailyLedger',
+					},
+				],
+				default: 'dailyLedger',
+			},
 			...employeeOperations,
 			...employeeFields,
 			...timeTrackingOperations,
@@ -140,6 +178,10 @@ export class Holded implements INodeType {
 			...taskFields,
 			...projectTimeTrackingOperations,
 			...projectTimeTrackingFields,
+			...dailyLedgerOperations,
+			...dailyLedgerFields,
+			...chartOfAccountsOperations,
+			...chartOfAccountsFields,
 		],
 	};
 
@@ -165,6 +207,12 @@ export class Holded implements INodeType {
 					responseData = await executeTaskOperation.call(this, i);
 				} else if (resource === 'projectTimeTracking') {
 					responseData = await executeProjectTimeTrackingOperation.call(this, i);
+				}
+				// Accounting API resources
+				else if (resource === 'dailyLedger') {
+					responseData = await executeDailyLedgerOperation.call(this, i);
+				} else if (resource === 'chartOfAccounts') {
+					responseData = await executeChartOfAccountsOperation.call(this, i);
 				}
 
 				if (Array.isArray(responseData)) {
