@@ -595,7 +595,7 @@ export async function executeEmployeeOperation(
 			if (typeof teams === 'string') {
 				try {
 					teams = JSON.parse(teams);
-				} catch (e) {
+				} catch {
 					// If parsing fails, ignore
 				}
 			}
@@ -610,7 +610,7 @@ export async function executeEmployeeOperation(
 			if (typeof supervisors === 'string') {
 				try {
 					supervisors = JSON.parse(supervisors);
-				} catch (e) {
+				} catch {
 					// If parsing fails, ignore
 				}
 			}
