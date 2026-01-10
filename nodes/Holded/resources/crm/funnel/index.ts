@@ -158,7 +158,7 @@ export const funnelFields: INodeProperties[] = [
 				name: 'labels',
 				type: 'json',
 				default: '[]',
-				description: 'Labels array. Example: [{"labelId": "id", "labelName": "name", "labelColor": "#33ffff"}].',
+				description: 'Labels array. Example: [{"labelId": "ID", "labelName": "name", "labelColor": "#33ffff"}].',
 			},
 			{
 				displayName: 'Name',
@@ -179,7 +179,7 @@ export const funnelFields: INodeProperties[] = [
 				name: 'stages',
 				type: 'json',
 				default: '[]',
-				description: 'Stages array. Example: [{"stageId": "id", "key": "key", "name": "name", "desc": "description"}].',
+				description: 'Stages array. Example: [{"stageId": "ID", "key": "key", "name": "name", "desc": "description"}].',
 			},
 		],
 	},
