@@ -11,7 +11,7 @@ export class HoldedApi implements ICredentialType {
 
 	displayName = 'Holded API';
 
-	icon: Icon = 'file:../icons/holded.svg';
+	icon: Icon = 'file:../nodes/Holded/holded.svg';
 
 	documentationUrl = 'https://developers.holded.com/';
 
