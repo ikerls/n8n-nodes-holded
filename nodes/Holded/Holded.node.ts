@@ -40,6 +40,12 @@ import {
 	chartOfAccountsFields,
 	executeChartOfAccountsOperation,
 } from './resources/accounting/chartOfAccounts';
+import {
+	invoiceResources,
+	invoiceOperations,
+	invoiceFields,
+	executeInvoiceOperation,
+} from './resources/invoice';
 
 export class Holded implements INodeType {
 	description: INodeTypeDescription = {
@@ -82,6 +88,11 @@ export class Holded implements INodeType {
 						description: 'Manage daily ledger and chart of accounts',
 					},
 					{
+						name: 'Invoice',
+						value: 'invoice',
+						description: 'Manage contacts, products, documents, payments, and more',
+					},
+					{
 						name: 'Projects',
 						value: 'projects',
 						description: 'Manage projects, tasks, and time tracking',
@@ -92,7 +103,7 @@ export class Holded implements INodeType {
 						description: 'Manage employees and time tracking',
 					},
 				],
-				default: 'team',
+				default: 'invoice',
 				description: 'The Holded API to use',
 			},
 			// Team API Resources
@@ -182,20 +193,29 @@ export class Holded implements INodeType {
 			...dailyLedgerFields,
 			...chartOfAccountsOperations,
 			...chartOfAccountsFields,
+			// Invoice API
+			invoiceResources,
+			...invoiceOperations,
+			...invoiceFields,
 		],
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
+		const api = this.getNodeParameter('api', 0) as string;
 		const resource = this.getNodeParameter('resource', 0) as string;
 
 		for (let i = 0; i < items.length; i++) {
 			try {
 				let responseData;
 
+				// Invoice API resources
+				if (api === 'invoice') {
+					responseData = await executeInvoiceOperation.call(this, i);
+				}
 				// Team API resources
-				if (resource === 'employee') {
+				else if (resource === 'employee') {
 					responseData = await executeEmployeeOperation.call(this, i);
 				} else if (resource === 'timeTracking') {
 					responseData = await executeTimeTrackingOperation.call(this, i);
