@@ -46,6 +46,26 @@ import {
 	invoiceFields,
 	executeInvoiceOperation,
 } from './resources/invoice';
+import {
+	funnelOperations,
+	funnelFields,
+	executeFunnelOperation,
+} from './resources/crm/funnel';
+import {
+	leadOperations,
+	leadFields,
+	executeLeadOperation,
+} from './resources/crm/lead';
+import {
+	eventOperations,
+	eventFields,
+	executeEventOperation,
+} from './resources/crm/event';
+import {
+	bookingOperations,
+	bookingFields,
+	executeBookingOperation,
+} from './resources/crm/booking';
 
 export class Holded implements INodeType {
 	description: INodeTypeDescription = {
@@ -88,6 +108,11 @@ export class Holded implements INodeType {
 						description: 'Manage daily ledger and chart of accounts',
 					},
 					{
+						name: 'CRM',
+						value: 'crm',
+						description: 'Manage funnels, leads, events, and bookings',
+					},
+					{
 						name: 'Invoice',
 						value: 'invoice',
 						description: 'Manage contacts, products, documents, payments, and more',
@@ -128,6 +153,37 @@ export class Holded implements INodeType {
 					},
 				],
 				default: 'employee',
+			},
+			// CRM API Resources
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						api: ['crm'],
+					},
+				},
+				options: [
+					{
+						name: 'Booking',
+						value: 'booking',
+					},
+					{
+						name: 'Event',
+						value: 'event',
+					},
+					{
+						name: 'Funnel',
+						value: 'funnel',
+					},
+					{
+						name: 'Lead',
+						value: 'lead',
+					},
+				],
+				default: 'funnel',
 			},
 			// Projects API Resources
 			{
@@ -197,6 +253,15 @@ export class Holded implements INodeType {
 			invoiceResources,
 			...invoiceOperations,
 			...invoiceFields,
+			// CRM API
+			...funnelOperations,
+			...funnelFields,
+			...leadOperations,
+			...leadFields,
+			...eventOperations,
+			...eventFields,
+			...bookingOperations,
+			...bookingFields,
 		],
 	};
 
@@ -233,6 +298,16 @@ export class Holded implements INodeType {
 					responseData = await executeDailyLedgerOperation.call(this, i);
 				} else if (resource === 'chartOfAccounts') {
 					responseData = await executeChartOfAccountsOperation.call(this, i);
+				}
+				// CRM API resources
+				else if (resource === 'funnel') {
+					responseData = await executeFunnelOperation.call(this, i);
+				} else if (resource === 'lead') {
+					responseData = await executeLeadOperation.call(this, i);
+				} else if (resource === 'event') {
+					responseData = await executeEventOperation.call(this, i);
+				} else if (resource === 'booking') {
+					responseData = await executeBookingOperation.call(this, i);
 				}
 
 				if (Array.isArray(responseData)) {
